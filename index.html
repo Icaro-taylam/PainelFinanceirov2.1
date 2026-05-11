@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FinanceFlow Pro | Ícaro Taylam</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #f4f7f6; --card-bg: #ffffff; --text: #2c3e50;
+            --nav-bg: #1e272e; --border: #ddd; --primary: #27ae60;
+            --danger: #e74c3c; --warning: #f39c12; --calc-btn: #ffffff;
+            --calc-text: #333; --footer-bg: #ffffff;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        [data-theme="dark"] {
+            --bg: #121212; --card-bg: #1e1e1e; --text: #e0e0e0;
+            --nav-bg: #000000; --border: #333; --calc-btn: #333;
+            --calc-text: #fff; --footer-bg: #1e1e1e;
+            --glass: rgba(30, 30, 30, 0.95);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; transition: all 0.2s ease; }
+        body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+        nav.navbar { background: var(--nav-bg); padding: 15px; position: sticky; top: 0; z-index: 1000; display: flex; justify-content: space-around; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        nav a, #theme-btn { color: #fff; text-decoration: none; font-size: 0.9rem; font-weight: bold; cursor: pointer; border: none; background: none; }
+
+        .container { padding: 15px; width: 100%; max-width: 500px; margin: 0 auto; flex: 1; }
+
+        .card, .form-box, .history-item { background: var(--card-bg); padding: 18px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        
+        input, select, button#add-btn { width: 100%; padding: 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font-size: 15px; }
+        button#add-btn { background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer; }
+        button#cancel-edit { background: #7f8c8d; color: white; border: none; font-weight: bold; margin-bottom: 10px; cursor: pointer; padding: 10px; border-radius: 10px; width: 100%; }
+
+        .history-item { display: flex; justify-content: space-between; align-items: center; border-left: 6px solid var(--primary); }
+        .history-item.out-border { border-left-color: var(--danger); }
+        .history-item.done { opacity: 0.5; }
+        .history-item.done b { text-decoration: line-through; }
+
+        .btn-action { border: none; background: none; cursor: pointer; font-size: 1.2rem; padding: 5px; }
+
+        /* TUTORIAL CSS */
+        #tutorial-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+            z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .tutorial-card { background: var(--glass); padding: 35px; border-radius: 30px; text-align: center; max-width: 400px; width: 100%; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .tutorial-step { display: flex; align-items: center; text-align: left; margin: 15px 0; background: rgba(0,0,0,0.05); padding: 12px; border-radius: 15px; }
+        .step-num { background: var(--primary); color: white; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; font-weight: bold; }
+        
+        /* CALCULADORA CSS */
+        #calc-display { background: #1a1a1a; color: #27ae60; padding: 25px; text-align: right; font-size: 2.2rem; border-radius: 15px; margin-bottom: 15px; font-family: monospace; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .btn-calc { background: var(--calc-btn); color: var(--calc-text); height: 60px; border-radius: 12px; border: 1px solid var(--border); font-weight: bold; font-size: 1.3rem; cursor: pointer; }
+
+        .hide { display: none !important; }
+        footer { text-align: center; padding: 20px; font-size: 0.8rem; opacity: 0.7; }
+    </style>
+</head>
+<body data-theme="light">
+
+    <!-- TUTORIAL -->
+    <div id="tutorial-overlay" class="hide">
+        <div class="tutorial-card">
+            <h1 style="font-size: 50px;">👋</h1>
+            <h2 style="color: var(--primary); margin-bottom: 10px;">Painel financeiro</h2>
+            <p>Seja bem-vindo!</p>
+            
+            <div class="tutorial-step">
+                <div class="step-num">1</div>
+                <p><b>Edição:</b> Clique no ícone de lápis (✏️) para corrigir valores.</p>
+            </div>
+            <div class="tutorial-step">
+                <div class="step-num">2</div>
+                <p><b>Status:</b> Use o checkbox para marcar contas como pagas.</p>
+            </div>
+            <div class="tutorial-step">
+                <div class="step-num">3</div>
+                <p><b>Local-First:</b> Seus dados ficam salvos apenas no seu dispositivo.</p>
+            </div>
+
+            <button onclick="closeTutorial()" style="width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 50px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px;">Começar Agora</button>
+        </div>
+    </div>
+
+    <nav class="navbar">
+        <a onclick="show('dashboard')">🏠 Painel</a>
+        <a onclick="show('calc')">🔢 Calc</a>
+        <a onclick="show('notas')">📝 Notas</a>
+        <button id="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
+    </nav>
+
+    <div class="container">
+        <section id="dashboard">
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <div class="card" style="flex: 1; text-align: center; padding: 12px;">
+                    <small>GANHOS</small>
+                    <p style="color: var(--primary); font-weight: bold;" id="in-total">R$ 0</p>
+                </div>
+                <div class="card" style="flex: 1; text-align: center; padding: 12px;">
+                    <small>GASTOS</small>
+                    <p style="color: var(--danger); font-weight: bold;" id="out-total">R$ 0</p>
+                </div>
+                <div class="card" style="flex: 1; text-align: center; padding: 12px;">
+                    <small>SALDO</small>
+                    <p style="font-weight: 900;" id="bal-total">R$ 0</p>
+                </div>
+            </div>
+
+            <div class="form-box">
+                <h4 id="form-title" style="margin-bottom: 10px;">Novo Registro</h4>
+                <input type="text" id="desc" placeholder="Descrição">
+                <input type="number" id="amt" placeholder="Valor R$">
+                <select id="type">
+                    <option value="in">Entrada (+)</option>
+                    <option value="out" selected>Saída (-)</option>
+                </select>
+                <button id="add-btn" onclick="add()">Adicionar</button>
+                <button id="cancel-edit" class="hide" onclick="cancelEdit()">Cancelar Edição</button>
+            </div>
+
+            <canvas id="chart" style="max-height: 160px; margin-bottom: 20px;"></canvas>
+            <div id="list"></div>
+        </section>
+
+        <!-- CALCULADORA -->
+        <section id="calc" class="hide">
+            <div id="calc-display">0</div>
+            <div class="calc-grid">
+                <button class="btn-calc" onclick="clearCalc()" style="color: var(--danger)">C</button>
+                <button class="btn-calc" onclick="calcOp('/')">/</button>
+                <button class="btn-calc" onclick="calcOp('*')">×</button>
+                <button class="btn-calc" onclick="backspace()">←</button>
+                <button class="btn-calc" onclick="addCalc('7')">7</button>
+                <button class="btn-calc" onclick="addCalc('8')">8</button>
+                <button class="btn-calc" onclick="addCalc('9')">9</button>
+                <button class="btn-calc" onclick="calcOp('-')">-</button>
+                <button class="btn-calc" onclick="addCalc('4')">4</button>
+                <button class="btn-calc" onclick="addCalc('5')">5</button>
+                <button class="btn-calc" onclick="addCalc('6')">6</button>
+                <button class="btn-calc" onclick="calcOp('+')">+</button>
+                <button class="btn-calc" onclick="addCalc('1')">1</button>
+                <button class="btn-calc" onclick="addCalc('2')">2</button>
+                <button class="btn-calc" onclick="addCalc('3')">3</button>
+                <button class="btn-calc" style="background: var(--primary); color: white;" onclick="calculate()">=</button>
+                <button class="btn-calc" style="grid-column: span 2;" onclick="addCalc('0')">0</button>
+                <button class="btn-calc" onclick="addCalc('.')">.</button>
+            </div>
+        </section>
+
+        <section id="notas" class="hide">
+            <h3>Bloco de Notas</h3>
+            <textarea id="note-text" style="width:100%; height: 50vh; border-radius: 15px; padding: 15px; margin-top: 10px;" oninput="saveNotes()"></textarea>
+        </section>
+    </div>
+
+    <footer>Desenvolvido por <b>Ícaro Taylam</b> &copy; 2026</footer>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('finances_v3')) || [];
+        let myChart;
+        let editId = null;
+
+        function add() {
+            const desc = document.getElementById('desc').value;
+            const amt = parseFloat(document.getElementById('amt').value);
+            const type = document.getElementById('type').value;
+
+            if(!desc || isNaN(amt)) return alert("Preencha todos os campos!");
+
+            if (editId) {
+                // Lógica de Edição[cite: 1]
+                const index = db.findIndex(item => item.id === editId);
+                db[index] = { ...db[index], desc, amt, type };
+                editId = null;
+                document.getElementById('add-btn').innerText = 'Adicionar';
+                document.getElementById('form-title').innerText = 'Novo Registro';
+                document.getElementById('cancel-edit').classList.add('hide');
+            } else {
+                db.push({ id: Date.now(), desc, amt, type, done: false });
+            }
+
+            save(); render(); clearForm();
+        }
+
+        function startEdit(id) {
+            // Prepara o formulário para edição[cite: 1]
+            const item = db.find(i => i.id === id);
+            document.getElementById('desc').value = item.desc;
+            document.getElementById('amt').value = item.amt;
+            document.getElementById('type').value = item.type;
+            
+            editId = id;
+            document.getElementById('add-btn').innerText = 'Salvar Alteração';
+            document.getElementById('form-title').innerText = '✏️ Editando Registro';
+            document.getElementById('cancel-edit').classList.remove('hide');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            editId = null;
+            document.getElementById('add-btn').innerText = 'Adicionar';
+            document.getElementById('form-title').innerText = 'Novo Registro';
+            document.getElementById('cancel-edit').classList.add('hide');
+            clearForm();
+        }
+
+        function toggleDone(id) {
+            const idx = db.findIndex(i => i.id === id);
+            db[idx].done = !db[idx].done;
+            save(); render();
+        }
+
+        function deleteItem(id) {
+            if(confirm("Deseja apagar este registro?")) { db = db.filter(i => i.id !== id); save(); render(); }
+        }
+
+        function clearForm() { document.getElementById('desc').value = ''; document.getElementById('amt').value = ''; }
+        function save() { localStorage.setItem('finances_v3', JSON.stringify(db)); }
+
+        function render() {
+            const list = document.getElementById('list');
+            let tin = 0, tout = 0;
+            list.innerHTML = '';
+
+            db.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `history-item ${item.type === 'out' ? 'out-border' : ''} ${item.done ? 'done' : ''}`;
+                div.innerHTML = `
+                    <input type="checkbox" style="width:20px; height:20px;" ${item.done ? 'checked' : ''} onclick="toggleDone(${item.id})">
+                    <div style="flex:1; padding: 0 10px;">
+                        <b>${item.desc}</b>
+                        <p style="color:${item.type==='in'?'var(--primary)':'var(--danger)'}">R$ ${item.amt.toFixed(2)}</p>
+                    </div>
+                    <div>
+                        <button class="btn-action" onclick="startEdit(${item.id})">✏️</button>
+                        <button class="btn-action" onclick="deleteItem(${item.id})">🗑️</button>
+                    </div>
+                `;
+                list.prepend(div);
+                item.type === 'in' ? tin += item.amt : tout += item.amt;
+            });
+
+            const bal = tin - tout;
+            document.getElementById('in-total').innerText = `R$ ${tin.toFixed(2)}`;
+            document.getElementById('out-total').innerText = `R$ ${tout.toFixed(2)}`;
+            document.getElementById('bal-total').innerText = `R$ ${bal.toFixed(2)}`;
+            document.getElementById('bal-total').style.color = bal >= 0 ? 'var(--primary)' : 'var(--danger)';
+            updateChart(tin, tout);
+        }
+
+        function show(id) {
+            ['dashboard', 'calc', 'notas'].forEach(s => document.getElementById(s).classList.add('hide'));
+            document.getElementById(id).classList.remove('hide');
+        }
+
+        function toggleTheme() {
+            const theme = document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+        }
+
+        // CALCULADORA
+        let calcVal = '';
+        function addCalc(v) { calcVal += v; updateCalc(); }
+        function calcOp(op) { if(calcVal) calcVal += ` ${op} `; updateCalc(); }
+        function clearCalc() { calcVal = ''; updateCalc(); }
+        function backspace() { calcVal = calcVal.trim().slice(0, -1); updateCalc(); }
+        function updateCalc() { document.getElementById('calc-display').innerText = calcVal || '0'; }
+        function calculate() { try { calcVal = eval(calcVal).toString(); updateCalc(); } catch { alert("Erro"); clearCalc(); } }
+
+        function updateChart(i, o) {
+            const ctx = document.getElementById('chart').getContext('2d');
+            if(myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { datasets: [{ data: [i, o], backgroundColor: ['#27ae60', '#e74c3c'] }] },
+                options: { cutout: '70%' }
+            });
+        }
+
+        function saveNotes() { localStorage.setItem('notes_v3', document.getElementById('note-text').value); }
+
+        function closeTutorial() {
+            document.getElementById('tutorial-overlay').classList.add('hide');
+            localStorage.setItem('tutorial_shown_v3', 'true');
+        }
+
+        window.onload = () => {
+            document.body.setAttribute('data-theme', localStorage.getItem('theme') || 'light');
+            document.getElementById('note-text').value = localStorage.getItem('notes_v3') || '';
+            
+            // Verifica o Tutorial[cite: 1]
+            if(!localStorage.getItem('tutorial_shown_v3')) {
+                document.getElementById('tutorial-overlay').classList.remove('hide');
+            }
+            render();
+        };
+    </script>
+</body>
+</html>
